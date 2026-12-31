@@ -4,6 +4,7 @@ An interactive, zero-build, purely client-side browser application built with **
 
 - Initial project prompt: [prompt.txt](prompt.txt)
 - Technical report: [IAI-TR-93-10.ps.pdf](IAI-TR-93-10.ps.pdf) ([PDF.js-compatible re-encoded copy](IAI-TR-93-10.fixed.pdf))
+- [execute in your browser](https://stamm-wilbrandt.de/maximal_planar_graphs/)
 
 ---
 

@@ -120,6 +120,12 @@ body {
   gap: 14px;
 }
 
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .sidebar-prompt-link {
   color: #7dd3fc;
   text-decoration: none;

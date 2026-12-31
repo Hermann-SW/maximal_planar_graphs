@@ -1,0 +1,22 @@
+Please create a browser application related to maximal planar graphs.
+
+As you told me Cytoscape.js is best when needing
+graph data structures&algorithms and visualization&layout, use that lib.
+
+Read my 1993 technical report ./IAI-TR-93-10.ps.pdf
+"A simple linear time algorithm for embedding maximal planar graphs".
+
+Implement combinatorial maximal planar embedding per chapter 5.
+Implement maximal planarity test per chapter 6.
+Implement straigt line drawing per chapter 7.
+In addition implement horvert planar emdedding we have seen in
+https://github.com/Hermann-SW/programming_in_propositional_logic/blob/main/README.md
+(you need st-DFS for that, not there).
+Allow to toggle between straight line and horvert drawing of maximal planar graph, and display.
+Implement creating random maximal planar graph per chapter 8.
+Allow to specify number of nodes for that.
+In addition make the graphs in ./graphs available to the browser app for selection.
+Make defaults graphs/K6m3e.u selected and horvert representation.
+
+Comment the JavaScript algorithm implementations
+and add links for viewing them and the technical report to the browser app.

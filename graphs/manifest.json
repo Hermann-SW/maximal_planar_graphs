@@ -1,0 +1,30 @@
+{
+  "default": "graphs/K6m3e.u",
+  "graphs": [
+    {
+      "path": "graphs/K6m3e.u",
+      "name": "K6m3e.u",
+      "description": "K6 minus 3 edges (6 vertices, 12 edges — maximal planar)"
+    },
+    {
+      "path": "graphs/K4.u",
+      "name": "K4.u",
+      "description": "K4 (4 vertices, 6 edges — smallest maximal planar graph)"
+    },
+    {
+      "path": "graphs/K5me.u",
+      "name": "K5me.u",
+      "description": "K5 minus 1 edge (5 vertices, 9 edges — maximal planar)"
+    },
+    {
+      "path": "graphs/M10.u",
+      "name": "M10.u",
+      "description": "M10 (10 vertices, 24 edges — maximal planar)"
+    },
+    {
+      "path": "graphs/M6.nonplanar.u",
+      "name": "M6.nonplanar.u",
+      "description": "M6 non-planar (6 vertices, 12 edges — fails Chapter 6 test)"
+    }
+  ]
+}

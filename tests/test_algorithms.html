@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Maximal Planar Graph Algorithm Test Suite</title>
+  <style>
+    body { font-family: monospace; background: #0f172a; color: #e2e8f0; padding: 20px; }
+    .pass { color: #34d399; }
+    .fail { color: #f87171; font-weight: bold; }
+    pre { white-space: pre-wrap; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <h1>IAI-TR-93-10 &amp; Horvert Algorithm Test Suite</h1>
+  <div id="summary">Running...</div>
+  <pre id="output"></pre>
+
+  <script src="../js/graph.js"></script>
+  <script src="../js/embedding.js"></script>
+  <script src="../js/straightLine.js"></script>
+  <script src="../js/horvert.js"></script>
+  <script src="../js/randomGraph.js"></script>
+  <script src="../js/graphsCatalog.js"></script>
+  <script>
+    (function () {
+      const {
+        PlanarGraph,
+        parseLedaGraph,
+        extractFaces,
+        computeStraightLineDrawing,
+        verifyNoCrossings,
+        computeHorvertEmbedding,
+        verifyHorvert,
+        randomMaximalPlanarGraph,
+        FALLBACK_GRAPH_TEXT,
+      } = window.MPG;
+
+      const logs = [];
+      let passed = 0;
+      let failed = 0;
+
+      function assert(cond, msg) {
+        if (cond) {
+          passed++;
+          logs.push(`PASS: ${msg}`);
+        } else {
+          failed++;
+          logs.push(`FAIL: ${msg}`);
+        }
+      }
+
+      // 1. Test all 5 sample graphs from ./graphs/
+      const expectedPlanar = {
+        'graphs/K4.u': true,
+        'graphs/K5me.u': true,
+        'graphs/K6m3e.u': true,
+        'graphs/M10.u': true,
+        'graphs/M6.nonplanar.u': false,
+      };
+
+      for (const [path, shouldBePlanar] of Object.entries(expectedPlanar)) {
+        const parsed = parseLedaGraph(FALLBACK_GRAPH_TEXT[path]);
+        const G = PlanarGraph.fromEdgeList(parsed.n, parsed.edges);
+        const res = computeStraightLineDrawing(G);
+        assert(
+          res.isMaximalPlanar === shouldBePlanar,
+          `${path}: expected isMaximalPlanar=${shouldBePlanar}, got ${res.isMaximalPlanar} (${res.reason || 'ok'})`
+        );
+
+        if (shouldBePlanar) {
+          const { faces } = extractFaces(G);
+          assert(
+            faces.length === 2 * parsed.n - 4 && faces.every((f) => f.length === 3),
+            `${path}: embedding has ${faces.length} triangular faces (expected ${2 * parsed.n - 4})`
+          );
+
+          const slCheck = verifyNoCrossings(G, res.coords);
+          assert(slCheck.ok, `${path}: straight-line drawing has 0 crossings`);
+
+          const hv = computeHorvertEmbedding(G, res.outerFace);
+          const hvCheck = verifyHorvert(G, hv);
+          assert(
+            hvCheck.ok,
+            `${path}: horvert embedding valid (grid ${hv.width}x${hv.height}) ${hvCheck.errors.join('; ')}`
+          );
+          assert(
+            hv.width <= 2 * parsed.n - 4,
+            `${path}: horvert width ${hv.width} <= 2n-4 (${2 * parsed.n - 4})`
+          );
+        }
+      }
+
+      // 2. Test Chapter 6 non-maximal-planar failure modes
+      {
+        // Test 1a: K5 (5 vertices, 10 edges != 9)
+        const k5Edges = [];
+        for (let i = 1; i <= 5; i++) for (let j = i + 1; j <= 5; j++) k5Edges.push([i, j]);
+        const r1 = computeStraightLineDrawing(PlanarGraph.fromEdgeList(5, k5Edges));
+        assert(!r1.isMaximalPlanar && r1.failedTest === '1a', `K5 rejected by Test 1a (got ${r1.failedTest})`);
+
+        // Test 1b: self-loop
+        const selfLoopEdges = [[1, 2], [1, 3], [2, 3], [4, 2], [4, 3], [1, 1]];
+        const r2 = computeStraightLineDrawing(PlanarGraph.fromEdgeList(4, selfLoopEdges));
+        assert(!r2.isMaximalPlanar && r2.failedTest === '1b', `Self-loop rejected by Test 1b (got ${r2.failedTest})`);
+
+        // Test 1b: parallel edge
+        const parEdges = [[1, 2], [1, 2], [2, 3], [4, 2], [4, 3], [4, 1]];
+        const r3 = computeStraightLineDrawing(PlanarGraph.fromEdgeList(4, parEdges));
+        assert(!r3.isMaximalPlanar && r3.failedTest === '1b', `Parallel edge rejected by Test 1b (got ${r3.failedTest})`);
+
+        // Page 10 Note: K_{3,3} + triangle on {1,2,3} (6 vertices, 12 edges)
+        const k33Plus = [
+          [1, 4], [1, 5], [1, 6],
+          [2, 4], [2, 5], [2, 6],
+          [3, 4], [3, 5], [3, 6],
+          [1, 2], [2, 3], [3, 1],
+        ];
+        const r4 = computeStraightLineDrawing(PlanarGraph.fromEdgeList(6, k33Plus));
+        assert(!r4.isMaximalPlanar, `Page 10 K3,3+3 graph rejected (${r4.failedTest}: ${r4.reason})`);
+      }
+
+      // 3. Test high-degree ("large", deg >= 18) maximal planar graph: double-wheel (bipyramid) with n=24
+      {
+        const ring = 22; // vertices 3..24 around poles 1 and 2 (each pole has deg = 22 >= 18!)
+        const n = ring + 2;
+        const edges = [];
+        for (let i = 0; i < ring; i++) {
+          const v = 3 + i;
+          const nxt = 3 + ((i + 1) % ring);
+          edges.push([1, v], [2, v], [v, nxt]);
+        }
+        const G = PlanarGraph.fromEdgeList(n, edges);
+        const res = computeStraightLineDrawing(G);
+        assert(res.isMaximalPlanar, `Bipyramid n=${n} (large vertices deg=22) is maximal planar`);
+        const slCheck = verifyNoCrossings(G, res.coords);
+        assert(slCheck.ok, `Bipyramid n=${n} straight-line drawing has 0 crossings`);
+        const hv = computeHorvertEmbedding(G, res.outerFace);
+        const hvCheck = verifyHorvert(G, hv);
+        assert(hvCheck.ok, `Bipyramid n=${n} horvert embedding valid (grid ${hv.width}x${hv.height})`);
+      }
+
+      // 4. Test 50 random maximal planar graphs (Chapter 8) across sizes 4..80
+      const sizes = [
+        4, 5, 6, 7, 8, 9, 10, 11, 12, 14,
+        15, 16, 18, 20, 22, 25, 28, 30, 35, 40,
+        45, 50, 60, 70, 80,
+      ];
+      let randomAllOk = true;
+      let randomFailMsg = '';
+      let totalRandomTested = 0;
+
+      for (let trial = 0; trial < 2; trial++) {
+        for (let si = 0; si < sizes.length; si++) {
+          const n = sizes[si];
+          const seed = 1000 * trial + n * 37 + 13;
+          const gen = randomMaximalPlanarGraph(n, seed);
+          totalRandomTested++;
+
+          // Check Chapter 8 direct embedding
+          const { faces: genFaces } = extractFaces(gen.graph);
+          if (
+            gen.n !== n ||
+            gen.m !== 3 * n - 6 ||
+            genFaces.length !== 2 * n - 4 ||
+            !genFaces.every((f) => f.length === 3)
+          ) {
+            randomAllOk = false;
+            randomFailMsg = `Ch.8 embedding failed for n=${n}, seed=${seed}`;
+            break;
+          }
+
+          // Re-embed from raw edge list via Ch. 5/6/7 and verify straight-line + horvert
+          const rawEdges = gen.graph.getEdges().map((e) => [e.u, e.v]);
+          const G = PlanarGraph.fromEdgeList(n, rawEdges);
+          const sl = computeStraightLineDrawing(G);
+          if (!sl.isMaximalPlanar) {
+            randomAllOk = false;
+            randomFailMsg = `Ch.5/6/7 rejected Ch.8 graph n=${n}, seed=${seed}: ${sl.reason}`;
+            break;
+          }
+          const slCheck = verifyNoCrossings(G, sl.coords);
+          if (!slCheck.ok) {
+            randomAllOk = false;
+            randomFailMsg = `Straight-line crossing in n=${n}, seed=${seed}: ${slCheck.crossings.length} crossings`;
+            break;
+          }
+          const hv = computeHorvertEmbedding(G, sl.outerFace);
+          const hvCheck = verifyHorvert(G, hv);
+          if (!hvCheck.ok || hv.width > 2 * n - 4) {
+            randomAllOk = false;
+            randomFailMsg = `Horvert invalid in n=${n}, seed=${seed}: ${hvCheck.errors.join('; ')}`;
+            break;
+          }
+        }
+        if (!randomAllOk) break;
+      }
+
+      assert(
+        randomAllOk,
+        `All ${totalRandomTested} random maximal planar graphs (n=4..80) passed Ch.8, Ch.5/6, Ch.7 (0 crossings), and Horvert verification${randomFailMsg ? ' -> ' + randomFailMsg : ''}`
+      );
+
+      const summaryEl = document.getElementById('summary');
+      summaryEl.className = failed === 0 ? 'pass' : 'fail';
+      summaryEl.textContent = `RESULTS: ${passed} passed, ${failed} failed`;
+      document.getElementById('output').textContent = logs.join('\n');
+      window.__TEST_RESULTS__ = { passed, failed, logs };
+    })();
+  </script>
+</body>
+</html>
